@@ -16,8 +16,8 @@ export const ConnectionComponent: React.FC<ConnectionComponentProps> = ({ connec
     return null;
   }
 
-  const { x: x1, y: y1 } = sourceNode.position;
-  const { x: x2, y: y2 } = targetNode.position;
+  const { x: x1, y: y1 } = sourceNode;
+  const { x: x2, y: y2 } = targetNode;
 
   const dx = x2 - x1;
   const dy = y2 - y1;

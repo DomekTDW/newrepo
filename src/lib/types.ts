@@ -1,13 +1,15 @@
 export interface MindMapNode {
   id: string;
   label: string;
-  position: { x: number; y: number };
+  x: number;
+  y: number;
 }
 
 export interface MindMapConnection {
   id: string;
   sourceId: string;
   targetId: string;
+  label?: string;
 }
 
 export interface MindMapData {

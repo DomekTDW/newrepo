@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,7 @@ interface NodeComponentProps {
   node: MindMapNode;
   isSelected: boolean;
   isConnecting: boolean;
-  onDrag: (id: string, position: { x: number; y: number }) => void;
+  onDrag: (id: string, x: number, y: number) => void;
   onLabelChange: (id: string, label: string) => void;
   onClick: (e: React.MouseEvent) => void;
   onDelete: () => void;
@@ -38,47 +37,75 @@ export const NodeComponent: React.FC<NodeComponentProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(true);
-    const zoom = parseFloat(document.querySelector('.relative.flex-1')?.style.zoom || '1');
+    const zoom = parseFloat(document.querySelector('.relative.flex-1')?.getAttribute('data-zoom') || '1');
     dragStartRef.current = {
-      x: e.clientX / zoom - node.position.x,
-      y: e.clientY / zoom - node.position.y,
+      x: e.clientX / zoom - node.x,
+      y: e.clientY / zoom - node.y,
     };
     document.body.style.cursor = 'grabbing';
-  }, [node.position.x, node.position.y]);
+  }, [node.x, node.y]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    e.stopPropagation();
+    setIsDragging(true);
+    const touch = e.touches[0];
+    const zoom = parseFloat(document.querySelector('.relative.flex-1')?.getAttribute('data-zoom') || '1');
+    dragStartRef.current = {
+      x: touch.clientX / zoom - node.x,
+      y: touch.clientY / zoom - node.y,
+    };
+    document.body.style.overflow = 'hidden'; 
+  }, [node.x, node.y]);
 
   const handleDrag = useCallback((e: MouseEvent) => {
-    const zoom = parseFloat(document.querySelector('.relative.flex-1')?.style.zoom || '1');
+    const zoom = parseFloat(document.querySelector('.relative.flex-1')?.getAttribute('data-zoom') || '1');
     const newX = e.clientX / zoom - dragStartRef.current.x;
     const newY = e.clientY / zoom - dragStartRef.current.y;
-    onDrag(node.id, { x: newX, y: newY });
+    onDrag(node.id, newX, newY);
+  }, [node.id, onDrag]);
+
+  const handleTouchMove = useCallback((e: TouchEvent) => {
+      e.preventDefault(); 
+      const touch = e.touches[0];
+      const zoom = parseFloat(document.querySelector('.relative.flex-1')?.getAttribute('data-zoom') || '1');
+      const newX = touch.clientX / zoom - dragStartRef.current.x;
+      const newY = touch.clientY / zoom - dragStartRef.current.y;
+      onDrag(node.id, newX, newY);
   }, [node.id, onDrag]);
   
   const handleDragEnd = useCallback(() => {
     setIsDragging(false);
     document.body.style.cursor = 'default';
+    document.body.style.overflow = '';
   }, []);
 
   useEffect(() => {
     if (isDragging) {
       window.addEventListener('mousemove', handleDrag);
       window.addEventListener('mouseup', handleDragEnd);
+      window.addEventListener('touchmove', handleTouchMove, { passive: false });
+      window.addEventListener('touchend', handleDragEnd);
     } else {
       window.removeEventListener('mousemove', handleDrag);
       window.removeEventListener('mouseup', handleDragEnd);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleDragEnd);
     }
     return () => {
       window.removeEventListener('mousemove', handleDrag);
       window.removeEventListener('mouseup', handleDragEnd);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleDragEnd);
     };
-  }, [isDragging, handleDrag, handleDragEnd]);
+  }, [isDragging, handleDrag, handleDragEnd, handleTouchMove]);
 
 
   return (
     <div
       style={{
         position: 'absolute',
-        left: node.position.x,
-        top: node.position.y,
+        left: node.x,
+        top: node.y,
         transform: 'translate(-50%, -50%)',
       }}
       className={cn(
@@ -91,7 +118,8 @@ export const NodeComponent: React.FC<NodeComponentProps> = ({
       <Card className="relative group/node overflow-visible">
         <div
           onMouseDown={handleDragStart}
-          className="absolute -left-5 top-1/2 -translate-y-1/2 h-full flex items-center justify-center cursor-grab"
+          onTouchStart={handleTouchStart}
+          className="absolute -left-5 top-1/2 -translate-y-1/2 h-full flex items-center justify-center cursor-grab touch-none"
         >
           <GripVertical className="h-5 w-5 text-muted-foreground opacity-30 hover:opacity-100 transition-opacity" />
         </div>

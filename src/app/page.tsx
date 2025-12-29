@@ -1,7 +1,6 @@
-import MindMapEditor from '@/components/mind-map/mind-map-editor';
+import { redirect } from 'next/navigation';
 
 export default function Home() {
-  return (
-    <MindMapEditor />
-  );
+  const mapId = crypto.randomUUID();
+  redirect(`/map/${mapId}`);
 }
